@@ -95,7 +95,9 @@ impl App {
         let applied = Arc::new(config.clone());
         let shared = Arc::new(RwLock::new(applied.clone()));
         let (tx, events) = crossbeam_channel::bounded(256);
-        let services = Services::new(tx.clone(), cc.egui_ctx.clone()).ok();
+        let startup =
+            (!config_error && config.flag("start_voicevox_on_launch")).then(|| applied.clone());
+        let services = Services::new(tx.clone(), cc.egui_ctx.clone(), startup).ok();
         let update_tracker = crate::updates::Tracker::open(&path, env!("CARGO_PKG_VERSION"));
         let updated_notice = update_tracker.show_current_notes;
         let update_checking = !config_error
@@ -712,6 +714,10 @@ impl App {
             &[("pyttsx3", "Windows標準音声"), ("voicevox", "VOICEVOX")],
         );
         if self.config.text("tts_engine") == "voicevox" {
+            ui.horizontal_wrapped(|ui| {
+                ui.hyperlink_to("VOICEVOXをダウンロード", "https://voicevox.hiroshiba.jp/");
+                ui.weak("ZIP版を推奨します。ダウンロード後、すべて展開してください。");
+            });
             if self.speaker_url.is_empty() {
                 self.refresh_speakers();
             }
@@ -738,6 +744,13 @@ impl App {
                 toggle(
                     ui,
                     &mut self.config,
+                    "start_voicevox_on_launch",
+                    "ぽえちゃっと起動時に起動",
+                );
+                ui.weak("保存後、次回の起動から有効です。起動済みの場合はそのまま接続します。");
+                toggle(
+                    ui,
+                    &mut self.config,
                     "auto_start_voicevox",
                     "必要なときに自動起動",
                 );
@@ -752,6 +765,11 @@ impl App {
                             .set("voicevox_path", p.to_string_lossy().into_owned());
                     }
                 });
+                ui.horizontal_wrapped(|ui| {
+                    ui.weak("指定するファイル：");
+                    ui.monospace("VOICEVOX/vv-engine/run.exe");
+                });
+                ui.weak("インストール先の上記ファイルを「参照」で選択してください。エンジンのみ起動します。");
             });
         } else {
             number(ui, &mut self.config, "tts_rate", "速さ", 50.0..=400.0, 1.0);

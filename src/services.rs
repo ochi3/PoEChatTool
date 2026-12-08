@@ -47,7 +47,11 @@ pub struct Services {
 }
 
 impl Services {
-    pub fn new(events: Sender<Event>, ctx: eframe::egui::Context) -> Result<Self, String> {
+    pub fn new(
+        events: Sender<Event>,
+        ctx: eframe::egui::Context,
+        startup: Option<Arc<Config>>,
+    ) -> Result<Self, String> {
         let client = Client::builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(30))
@@ -69,44 +73,21 @@ impl Services {
             thread::spawn(move || {
                 let mut audio = Audio::new();
                 let mut speaker_cache = None;
+                if let Some(config) = startup
+                    && let Err(e) = ensure_voicevox(&client, &config, &engine, &stop)
+                {
+                    status(&events, &ctx, e);
+                }
                 while !stop.load(Ordering::Relaxed) {
                     let Ok(job) = speech_rx.recv_timeout(Duration::from_millis(200)) else {
                         continue;
                     };
                     let result = if job.config.text("tts_engine") == "voicevox" {
-                        if job.config.flag("auto_start_voicevox")
-                            && !job.config.text("voicevox_path").is_empty()
-                            && engine.lock().unwrap().is_none()
-                            && client
-                                .get(format!(
-                                    "{}/version",
-                                    job.config.text("voicevox_url").trim_end_matches('/')
-                                ))
-                                .timeout(Duration::from_millis(500))
-                                .send()
-                                .is_err()
+                        if (job.config.flag("auto_start_voicevox")
+                            || job.config.flag("start_voicevox_on_launch"))
+                            && let Err(e) = ensure_voicevox(&client, &job.config, &engine, &stop)
                         {
-                            use std::os::windows::process::CommandExt;
-                            let mut owned = engine.lock().unwrap();
-                            if stop.load(Ordering::Relaxed) {
-                                break;
-                            }
-                            match std::process::Command::new(job.config.text("voicevox_path"))
-                                .creation_flags(0x08000000)
-                                .spawn()
-                            {
-                                Ok(child) => {
-                                    *owned = Some(child);
-                                    drop(owned);
-                                    for _ in 0..50 {
-                                        if stop.load(Ordering::Relaxed) { break; }
-                                        if client.get(format!("{}/version", job.config.text("voicevox_url").trim_end_matches('/')))
-                                            .timeout(Duration::from_millis(300)).send().is_ok() { break; }
-                                        thread::sleep(Duration::from_millis(200));
-                                    }
-                                }
-                                Err(_) => status(&events, &ctx, "VOICEVOXを起動できません。実行ファイルのパスを確認してください".into()),
-                            }
+                            status(&events, &ctx, e);
                         }
                         match voicevox(&client, &job.text, &job.config, &mut speaker_cache) {
                             Ok(wav) => audio.wav(&wav),
@@ -266,6 +247,74 @@ impl Drop for Services {
     }
 }
 
+fn ensure_voicevox(
+    client: &Client,
+    config: &Config,
+    engine: &Mutex<Option<std::process::Child>>,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let url = format!(
+        "{}/version",
+        config.text("voicevox_url").trim_end_matches('/')
+    );
+    let ready = || {
+        client
+            .get(&url)
+            .timeout(Duration::from_millis(500))
+            .send()
+            .is_ok_and(|r| r.status().is_success())
+    };
+    if stop.load(Ordering::Relaxed) || ready() {
+        return Ok(());
+    }
+    let path = std::path::Path::new(config.text("voicevox_path"));
+    if !path.is_file() {
+        return Err(
+            "VOICEVOXの実行ファイルを設定してください（VOICEVOX/vv-engine/run.exe）".into(),
+        );
+    }
+    let path = path
+        .canonicalize()
+        .map_err(|_| "VOICEVOXの実行ファイルを確認できません")?;
+    {
+        let mut owned = engine.lock().unwrap();
+        if stop.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        if let Some(child) = owned.as_mut()
+            && child
+                .try_wait()
+                .map_err(|_| "VOICEVOXの起動状態を確認できません")?
+                .is_some()
+        {
+            *owned = None;
+        }
+        if owned.is_none() {
+            let child = std::process::Command::new(&path)
+                .current_dir(
+                    path.parent()
+                        .filter(|p| !p.as_os_str().is_empty())
+                        .unwrap_or(std::path::Path::new(".")),
+                )
+                .creation_flags(0x08000000)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .map_err(|_| "VOICEVOXを起動できません。実行ファイルのパスを確認してください")?;
+            *owned = Some(child);
+        }
+    }
+    // 起動待ちは音声ワーカー内で行い、画面の操作を止めない。
+    for _ in 0..100 {
+        if stop.load(Ordering::Relaxed) || ready() {
+            return Ok(());
+        }
+        thread::sleep(Duration::from_millis(200));
+    }
+    Err("VOICEVOXの起動を待っています。接続URLとエンジンの状態を確認してください".into())
+}
 fn status(events: &Sender<Event>, ctx: &eframe::egui::Context, text: String) {
     let _ = events.try_send(Event::Status(text));
     ctx.request_repaint();
@@ -551,6 +600,27 @@ mod tests {
     // 同一プロセス内の模擬HTTP接続を直列化し、Windowsの接続終了と次の試験を分離する。
     static NETWORK: Mutex<()> = Mutex::new(());
     #[test]
+    fn engine_start_reuses_ready_server_and_reports_missing_executable() {
+        let _guard = NETWORK.lock().unwrap_or_else(|e| e.into_inner());
+        let (url, server) = mock(vec![
+            ("200 OK", b"\"1.0\"".to_vec()),
+            ("503 Service Unavailable", vec![]),
+        ]);
+        let mut config = Config::default();
+        config.set("voicevox_url", url);
+        let client = Client::builder().no_proxy().build().unwrap();
+        let engine = Mutex::new(None);
+        let stop = AtomicBool::new(false);
+        assert!(ensure_voicevox(&client, &config, &engine, &stop).is_ok());
+        assert!(engine.lock().unwrap().is_none());
+        assert!(
+            ensure_voicevox(&client, &config, &engine, &stop)
+                .unwrap_err()
+                .contains("run.exe")
+        );
+        assert_eq!(server.join().unwrap().len(), 2);
+    }
+    #[test]
     fn webhook_preserves_tokens_in_message() {
         let c = Config::default();
         let chat = Chat {
@@ -655,7 +725,7 @@ mod tests {
         .unwrap();
         let (url, server) = mock(vec![("200 OK", data)]);
         let (tx, rx) = bounded(4);
-        let services = Services::new(tx, eframe::egui::Context::default()).unwrap();
+        let services = Services::new(tx, eframe::egui::Context::default(), None).unwrap();
         assert!(services.speakers(url.clone()));
         match rx.recv_timeout(Duration::from_secs(8)).unwrap() {
             Event::Speakers(source, Ok(list)) => {

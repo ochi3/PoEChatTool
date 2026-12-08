@@ -80,29 +80,14 @@ VOICEVOXの接続URL、自動起動、実行ファイルの設定は音声タブ
 
 ## 開発・ビルド
 
-WindowsのRust MSVCツールチェーンとVisual Studio C++ビルドツールが必要です。この作業で用意した隣接 `.toolchain` がある場合、スクリプトが自動的に使用します。
+Windows用Rust MSVCツールチェーンとVisual Studio C++ビルドツールが必要です。
 
 ```powershell
-.\build.ps1 -Test
+cargo test --locked
+cargo build --release --locked
 ```
 
-公開用ZIPの作成:
-
-```powershell
-.\package.ps1
-```
-
-`release/0.3.0/` にバージョン付きZIPと `SHA256SUMS.txt` を作成します。ZIPの内容はexe、README、LICENSE、変更履歴、既知の制限、依存ライブラリの表記、ビルド情報に限定しています。旧exe・個人設定・保護ファイル・検証ログ・開発環境は同梱しません。`dist` は更新中の旧exeを保持する場合があるため、公開には生成したZIPを使用してください。
-
-更新通知を利用するには、GitHubの `ochi3/PoEChatTool` のReleasesで、タグを `v0.3.0` のようにアプリの版番号に合わせ、`package.ps1` が作る `poechat-<版番号>-windows-x64.zip` を添付してください。ドラフトや旧Python版の `poechat.zip` は通知対象外です。アプリ側は公開されたリリースを確認するだけで、リリース作成・公開操作は行いません。
-
-ダウンロード後の確認例（表示された値を同梱のSHA256SUMS.txtと比較）:
-
-```powershell
-Get-FileHash -Algorithm SHA256 '.\poechat-0.3.0-windows-x64.zip'
-```
-
-依存バージョンは `Cargo.lock` に固定しています。実行ファイルのサイズや使用メモリの改善幅は、同条件で実測して判断してください。VOICEVOXエンジン自体のメモリ消費はRust化の対象外です。
+実行ファイルは `target/release/poe-chat-rust.exe` に生成されます。依存バージョンは `Cargo.lock` に固定しています。配布する場合はMITライセンスと依存ライブラリのライセンス表記を添付してください。個人設定やAPIキーを配布物に含めないでください。
 
 ## ライセンス
 
