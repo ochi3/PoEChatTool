@@ -1854,7 +1854,7 @@ dependencies = [
 
 [[package]]
 name = "poe-chat-rust"
-version = "0.3.0"
+version = "2.0.0"
 dependencies = [
  "crossbeam-channel",
  "eframe",

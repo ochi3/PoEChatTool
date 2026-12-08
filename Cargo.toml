@@ -1,6 +1,6 @@
 [package]
 name = "poe-chat-rust"
-version = "0.3.0"
+version = "2.0.0"
 edition = "2024"
 license = "MIT"
 description = "PoEログの表示・翻訳・読み上げを行うWindowsアプリ"

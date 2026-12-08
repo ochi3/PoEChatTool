@@ -1,6 +1,6 @@
 # ぽえちゃっと
 
-Python版ぽえちゃっとのログ表示・翻訳・読み上げ・Webhook機能をRustで実装したWindows用アプリです。Pythonやブラウザー実行環境の同梱は不要です。バージョン0.3.0。利用上の制限は `KNOWN_ISSUES.md` を参照してください。
+Python版ぽえちゃっとのログ表示・翻訳・読み上げ・Webhook機能をRustで実装したWindows用アプリです。Pythonやブラウザー実行環境の同梱は不要です。バージョン2.0.0。利用上の制限は `KNOWN_ISSUES.md` を参照してください。
 
 ## 起動
 
