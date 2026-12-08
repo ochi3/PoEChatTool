@@ -713,7 +713,7 @@ mod tests {
         assert!(requests[1].contains("speaker=3"));
         let data: Value =
             serde_json::from_str(requests[2].split("\r\n\r\n").nth(1).unwrap()).unwrap();
-        assert_eq!(data["speedScale"], 1.25);
+        assert_eq!(data["speedScale"], 1.0);
         assert!(requests[3].starts_with("POST /audio_query"));
     }
     #[test]

@@ -34,7 +34,7 @@ impl Default for Config {
             "enable_tts":true, "auto_scroll":true, "tts_engine":"pyttsx3",
             "voicevox_url":"http://127.0.0.1:50021", "voicevox_character":"ずんだもん",
             "voicevox_style":"ノーマル", "tts_mode":"queue", "tts_rate":175,
-            "tts_volume":0.5, "voicevox_speed_scale":1.25, "voicevox_volume_scale":1.005,
+            "tts_volume":0.5, "voicevox_speed_scale":1.0, "voicevox_volume_scale":1.005,
             "auto_start_voicevox":false, "start_voicevox_on_launch":false, "voicevox_path":"", "font_size":16,
             "font_family":"Meiryo UI", "theme_mode":"dark", "max_log_messages":100,
             "show_timestamp":true, "show_chat_type":false, "show_translation_buttons":true,"check_for_updates":true,
