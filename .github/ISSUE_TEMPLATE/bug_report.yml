@@ -1,0 +1,32 @@
+name: 不具合報告
+description: ぽえちゃっとの動作について報告する
+title: "[不具合] "
+body:
+  - type: markdown
+    attributes:
+      value: "APIキー、Webhook URL、個人情報、チャット本文は含めないでください。診断情報はアプリの「このアプリについて」からコピーできます。"
+  - type: textarea
+    id: environment
+    attributes:
+      label: バージョン・動作環境
+      description: 診断情報とWindowsのバージョンを記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 再現手順
+      description: 使用した機能と、問題が起きる操作順を記載してください。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作と実際の動作
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: エラーメッセージ・補足
+      description: スクリーンショットを添付する場合は、ユーザー名・パス・メッセージなどを伏せてください。

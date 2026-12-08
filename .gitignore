@@ -1,3 +1,10 @@
-update.ps1
-update.bat
-.tools/
+/target/
+/dist/
+/verification/
+/release/
+/*.zip
+.poechat-secrets-*.dat
+*.state.json
+/THIRD_PARTY_NOTICES.txt
+/poe_chat_config.json
+/poe_chat_config.json.*

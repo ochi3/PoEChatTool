@@ -1,94 +1,53 @@
-# ぽえちゃっと (PoEChatTool)
+# ぽえちゃっと
 
-**ぽえちゃっと** は、Path of Exileのクライアントログを監視して、  
-リアルタイムで **チャットの表示・音声読み上げ・翻訳** を行うツールです。
+Path of Exile / Path of Exile 2のチャットを、見やすく表示・翻訳・読み上げするWindows用アプリです。Rust版としてリニューアルしました。
 
----
+## ダウンロードと起動
+
+1. [Releases](https://github.com/ochi3/PoEChatTool/releases)からRust版の `poechat-<バージョン>-windows-x64.zip` をダウンロードします。
+2. ZIPを展開し、`ぽえちゃっと.exe` を起動します。Pythonのインストールは不要です。
+3. PoEを起動し、「設定」→「基本」でログの検出結果を確認して保存します。見つからない場合はゲームの `logs/Client.txt` を指定してください。
+
+チャット受信を有効にすると、その時点以降のメッセージを表示します。対象はWindows 64bitです。
 
 ## 主な機能
-- **音声読み上げ**
-  - VOICEVOX：「ずんだもん」「四国めたん」などのキャラクター音声
-  - pyttsx3：Windows標準の音声エンジン
 
-- **翻訳機能**
-  - Google翻訳（無料・API不要）
-  - DeepL（APIキー必須・高精度・月50万文字無料）
-  - Google Cloud Translation（APIキー必須・多言語対応）
-  - 🔍 ワンクリック翻訳対応
+- PoE / PoE2のログ自動検出・同時受信
+- 時刻・名前・本文をまとめたコンパクトな表示、検索・本文コピー
+- メッセージにカーソルを合わせて翻訳。Google翻訳、DeepL、Google Cloud Translationに対応
+- Windows音声・VOICEVOXで読み上げ。キャラクター・スタイルの選択とエンジンの自動起動
+- ダーク / ライトテーマ、文字サイズ・チャット色・表示フィルターの設定
+- NGワード、読み上げフィルター、Discord Webhook
+- 新しいRust版の公開通知と変更履歴の表示
 
-- **外部連携**
-  - WebhookでDiscordにチャットを転送可能
-  - PoBなどURLを簡単コピー
+初期設定はダークテーマ、時刻表示ON、チャット種別表示OFFです。
 
-⚠️ **ローカルチャットは読み込み対象外です**
+## 設定と引き継ぎ
 
----
+旧Python版の設定は初回起動時に取り込みます。「設定」→「設定を取り込む」から手動で指定することもできます。取り込み元は変更しません。
 
-## インストール方法
+設定は `%APPDATA%\PoEChatToolRust` に保存します。APIキーとWebhook URLはWindowsのユーザー単位で暗号化します。別のPCやWindowsユーザーに移す場合は再入力してください。
 
-### 必要環境
-- Windows 10 / 11
+VOICEVOXを使う場合はエンジンを別途用意してください。DeepL / Google Cloudには自身のAPIキーが必要です。翻訳時には本文を選択したサービスへ送信します。APIキー不要のGoogle翻訳は非公式方式のため、サービス側の変更で使えなくなる場合があります。
 
-### ダウンロード & 実行
-1. [GitHub Releases](https://github.com/ochi3/PoEChatTool/releases) から最新版をダウンロード
-2. `ぽえちゃっと.exe` を実行  
-   ※ ウイルス警告が出る場合は許可してください  
-   ※ 起動できない場合は、`ぽえちゃっと.exe` を右クリック → プロパティ → 「許可する」を押してください
+詳しい操作・設定保護・ビルド手順は[利用・開発ガイド](https://github.com/ochi3/PoEChatTool/blob/main/docs/GUIDE.md)、対応上の制限は[既知の制限](https://github.com/ochi3/PoEChatTool/blob/main/KNOWN_ISSUES.md)を参照してください。
 
-- 自動アップデート機能はありますが基本はReleasesから再ダウンロード推奨  
-- 設定ファイルは `C:\Users\ユーザー名\AppData\Roaming\PoEChatTool` に保存されるため、再インストールしても設定は維持されます
+## 更新・不具合報告
 
----
+新しいRust版がある場合はアプリ内で通知します。配布ページからZIPをダウンロードし、展開して更新してください。起動時の確認は設定でOFFにできます。
 
-## 使い方
+不具合は[Issues](https://github.com/ochi3/PoEChatTool/issues)へ、再現手順と「このアプリについて」からコピーした診断情報を添えて報告してください。設定ファイル、APIキー、Webhook URL、個人情報を含むチャットログは添付しないでください。
 
-### 初期設定
-#### 1. ログファイルの設定
-- メニューバー → 「ファイル」→「設定」
-- 「ログファイル」→「参照」ボタンから以下を指定  
-PoE1
-スタンドアロン版: `C:/Program Files (x86)/Grinding Gear Games/Path of Exile/logs/Client.txt`  
-Steam版 : `C:/Program Files (x86)/Steam/steamapps/common/Path of Exile/logs/Client.txt`
+## ソースからビルド
 
-PoE2
-スタンドアロン版: `C:/Program Files (x86)/Grinding Gear Games/Path of Exile 2/logs/Client.txt`  
-Steam版 : `C:/Program Files (x86)/Steam/steamapps/common/Path of Exile 2/logs/Client.txt`
+Windows用Rust MSVCツールチェーンとVisual Studio C++ビルドツールを用意し、PowerShellで実行します。
 
-#### 2. 音声設定（VOICEVOX利用）
-1. [VOICEVOX公式サイト](https://voicevox.hiroshiba.jp/) からZIPをダウンロード  
-2. ツールの設定で「読み上げエンジン」を「VOICEVOX」に変更  
-3. キャラクター・スタイルを選択  
-4. `VOICEVOX/vv-engine/run.exe` を起動  
-   - ぽえちゃっとと同時に起動したい場合はファイルパスを設定してください  
+```powershell
+.\build.ps1 -Test
+```
 
----
+公開用ZIPの作成は `.\package.ps1`。生成されたexe・ZIP・個人設定はGitに含めません。旧Python版向けの更新情報 `update.json` は互換性のため維持しています。
 
-### 基本操作（メニューバー）
-- **監視 [ON/OFF]**：ログ監視の開始/停止  
-- **読み上げ [ON/OFF]**：音声読み上げの有効/無効  
-- **スクロール [ON/OFF]**：自動スクロールの有効/無効  
-- **翻訳元選択**：翻訳元言語を指定（日本語混在時の検出失敗対策）  
-- **🔍 ボタン**：ワンクリック翻訳  
+## ライセンス
 
----
-
-### 翻訳サービスの使い分け
-- **Google翻訳**：無料 / API不要 /使えなくなる可能性あり  
-- **DeepL**：精度高い / APIキー必須 / 月50万文字無料  
-- **Google Cloud Translation**：APIキー必須 / 多言語対応  
-
----
-
-### フィルタリング機能
-チャットタイプごとに以下を設定可能：
-- 表示するかどうか  
-- 読み上げするかどうか  
-- 表示色の変更  
-
----
-
-### Webhook（Discord連携）
-1. Discordサーバー → チャンネル設定 → **連携** → **Webhookを作成**  
-2. Webhook URLをコピー  
-3. ツールの「設定」→「Webhook」タブでURLを設定  
-4. メッセージフォーマットをカスタマイズ可能  
+[MIT License](https://github.com/ochi3/PoEChatTool/blob/main/LICENSE) © 2025 ochi3。依存ライブラリの表記は配布ZIP内の `THIRD_PARTY_NOTICES.txt` に含まれます。VOICEVOX本体と音声ライブラリは同梱しません。使用するエンジン・キャラクターの利用規約も確認してください。
